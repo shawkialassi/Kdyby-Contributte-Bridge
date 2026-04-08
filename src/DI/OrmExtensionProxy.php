@@ -3,8 +3,9 @@
 namespace Davefu\KdybyContributteBridge\DI;
 
 use Davefu\KdybyContributteBridge\DI\Helper\Exception;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManager as DoctrineEntityManager;
+use Doctrine\ORM\Proxy\Autoloader as ProxyAutoloader;
+use Doctrine\DBAL\Connection;
 use Nette\DI\CompilerExtension;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\Definitions\Statement;
@@ -25,6 +26,18 @@ class OrmExtensionProxy extends CompilerExtension {
 		$ormExtension = $this->getExtension(OrmExtension::class);
 		if ($ormExtension === null) {
 			Exception::throwMissingExtensionException(OrmExtension::class, static::class);
+		}
+	}
+
+	public function afterCompile(\Nette\PhpGenerator\ClassType $class): void {
+		$ormExtension = $this->getExtension(OrmExtension::class);
+		$configuration = $ormExtension->config->configuration;
+
+		if ($configuration->proxyDir !== null && $configuration->proxyNamespace !== null) {
+			$this->getInitialization()->addBody(
+				ProxyAutoloader::class . '::register(?, ?);',
+				[$configuration->proxyDir, $configuration->proxyNamespace]
+			);
 		}
 	}
 
